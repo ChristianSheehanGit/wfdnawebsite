@@ -60,6 +60,12 @@ async function uploadImage(fileName, fileBuffer, mimeType) {
     contentType: mimeType,
     // Allow overwriting an existing object of the same name
     preconditionOpts: { ifGenerationMatch: undefined },
+    // The object name (URL) never changes across re-uploads, so browsers and
+    // CDNs would otherwise serve a stale cached copy forever. `no-cache` lets
+    // them store the image but forces a revalidation on every request, so the
+    // moment a new image overwrites the same object all clients get the new
+    // bytes under the same filename.
+    metadata: { cacheControl: 'no-cache' },
   });
 
   console.log(`[GCS] Uploaded "${fileName}" (${fileBuffer.length} bytes, ${mimeType})`);
@@ -88,4 +94,39 @@ async function deleteImage(fileName) {
   console.log(`[GCS] Deleted "${fileName}"`);
 }
 
-module.exports = { init, uploadImage, deleteImage };
+/**
+ * Backfill `Cache-Control: no-cache` metadata on objects that were uploaded
+ * before this header was introduced. Since the object name (URL) is fixed and
+ * never changes across re-uploads, any object without this header could be
+ * served stale by browsers/CDNs. This is best-effort: it lists the bucket and
+ * updates metadata on matching objects, logging failures without throwing.
+ *
+ * @param {string} [prefix] - Only update objects under this prefix (e.g. 'site/').
+ * @returns {Promise<number>} Number of objects whose metadata was updated.
+ */
+async function backfillCacheControl(prefix = 'site/') {
+  ensureInit();
+
+  const [files] = await bucketRef.getFiles({ prefix });
+  let updated = 0;
+
+  for (const file of files) {
+    try {
+      await file.setMetadata({ cacheControl: 'no-cache' });
+      updated += 1;
+      console.log(`[GCS] Backfilled Cache-Control on "${file.name}"`);
+    } catch (err) {
+      console.error(`[GCS] Failed to backfill Cache-Control on "${file.name}":`, err.message);
+    }
+  }
+
+  if (updated === 0) {
+    console.log(`[GCS] No objects found under "${prefix}" to backfill.`);
+  } else {
+    console.log(`[GCS] Backfilled Cache-Control on ${updated} object(s).`);
+  }
+
+  return updated;
+}
+
+module.exports = { init, uploadImage, deleteImage, backfillCacheControl };

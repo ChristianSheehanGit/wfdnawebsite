@@ -68,6 +68,13 @@ if (firebaseInitialized) {
   });
   console.log('[GCS] Cloud Storage service ready.');
 
+  // Backfill Cache-Control metadata on image objects uploaded before the
+  // header was introduced, so previously-uploaded images also revalidate
+  // instead of being served stale. Best-effort; failures are logged, not fatal.
+  cloudStorage.backfillCacheControl('site/').catch((err) => {
+    console.error('[GCS] Cache-Control backfill failed:', err.message);
+  });
+
   // -----------------------------------------------------------------------
   // Warm-up: Fire a dummy query to pre-fetch the OAuth2 access token.
   // Without this, the first real request incurs an extra ~1-2s delay while

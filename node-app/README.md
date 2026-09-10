@@ -70,6 +70,12 @@ Triggers both a confirmation email to the submitter and a forward to the interna
 
 **POST fields:** `file` (binary), `filename` (optional target name, e.g. `about.jpg`)
 
+**Caching:** Uploaded objects are stored with `Cache-Control: no-cache` metadata so
+browsers/CDNs revalidate on every request. Because the object name (URL) is fixed
+across re-uploads, this guarantees a new image replaces the old one for all clients
+without changing the filename. On startup the server also backfills this header onto
+previously-uploaded objects under the `site/` prefix.
+
 ### Health — `/api/health`
 | Method | Path | Description |
 |--------|------|-------------|
