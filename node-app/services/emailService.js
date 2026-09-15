@@ -184,11 +184,30 @@ async function forwardInquiryToAdmin(inquiry) {
 
 /**
  * Send both the confirmation and the internal notification.
+ *
+ * Email delivery is treated as best-effort: each send is wrapped so a failure
+ * on one (e.g. SMTP auth rejected, invalid recipient) is logged and captured
+ * in the result instead of throwing. This guarantees a valid inquiry is never
+ * rejected just because a notification email could not be sent.
  */
 async function processInquiryEmails(inquiry) {
-  const confirmation = await sendConfirmationEmail(inquiry);
-  const forward = await forwardInquiryToAdmin(inquiry);
-  return { confirmation, forward };
+  const results = {};
+
+  try {
+    results.confirmation = await sendConfirmationEmail(inquiry);
+  } catch (err) {
+    console.error('[Email] Confirmation email failed:', err.message);
+    results.confirmation = { success: false, error: err.message };
+  }
+
+  try {
+    results.forward = await forwardInquiryToAdmin(inquiry);
+  } catch (err) {
+    console.error('[Email] Internal forward failed:', err.message);
+    results.forward = { success: false, error: err.message };
+  }
+
+  return results;
 }
 
 module.exports = { sendConfirmationEmail, forwardInquiryToAdmin, processInquiryEmails };

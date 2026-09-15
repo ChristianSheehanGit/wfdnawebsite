@@ -106,8 +106,16 @@ async function submitInquiry(req, res) {
       });
     }
 
-    // Send confirmation to the submitter and forward the full inquiry to the admin email
-    const emailResults = await emailService.processInquiryEmails(inquiry);
+    // Send confirmation to the submitter and forward the full inquiry to the
+    // admin email. Email delivery is best-effort: a failure here is logged and
+    // reported in the response but must never reject a valid inquiry.
+    let emailResults;
+    try {
+      emailResults = await emailService.processInquiryEmails(inquiry);
+    } catch (err) {
+      console.error('[inquiryController] Email processing failed:', err.message);
+      emailResults = { error: err.message };
+    }
 
     res.status(201).json({
       success: true,
