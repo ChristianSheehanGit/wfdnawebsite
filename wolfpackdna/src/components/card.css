@@ -51,6 +51,22 @@
   gap: 3px;
 }
 
+.card-pending-indicator {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: #6eaa58;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
 .card-donate-indicator {
   position: absolute;
   top: 8px;

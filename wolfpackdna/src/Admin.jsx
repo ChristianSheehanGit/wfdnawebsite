@@ -122,6 +122,7 @@ const Admin = () => {
   const [caseImagePreview, setCaseImagePreview] = useState("");
   const [caseCategory, setCaseCategory] = useState("law-enforcement");
   const [caseLive, setCaseLive] = useState(false);
+  const [casePendingId, setCasePendingId] = useState(false);
   const [caseGivebutterUrl, setCaseGivebutterUrl] = useState("");
 
   // Cases search/filter/sort state
@@ -230,6 +231,7 @@ const Admin = () => {
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editCategory, setEditCategory] = useState("law-enforcement");
   const [editLive, setEditLive] = useState(false);
+  const [editPendingId, setEditPendingId] = useState(false);
   const [editGivebutterUrl, setEditGivebutterUrl] = useState("");
 
   // Dirty tracking for unsaved changes warning
@@ -333,6 +335,7 @@ const Admin = () => {
       setCaseImageName("");
       setCaseCategory("law-enforcement");
       setCaseLive(false);
+      setCasePendingId(false);
       setCaseGivebutterUrl("");
     } else {
       setTeamName("");
@@ -414,6 +417,7 @@ const Admin = () => {
         image: imageUrl,
         type: caseCategory,
         live: caseLive,
+        pendingId: casePendingId,
         givebutter_url: caseGivebutterUrl.trim() || undefined,
       });
       setCases([...cases, newCase]);
@@ -467,6 +471,7 @@ const Admin = () => {
       setEditImagePreview(item.image || "");
       setEditCategory(item.type || "law-enforcement");
       setEditLive(item.live || false);
+      setEditPendingId(item.pendingId || false);
       setEditGivebutterUrl(item.givebutter_url || "");
     } else {
       setEditTitle(item.name || "");
@@ -485,6 +490,7 @@ const Admin = () => {
     setEditImageFile(null);
     setEditCategory("law-enforcement");
     setEditLive(false);
+    setEditPendingId(false);
     setEditGivebutterUrl("");
   };
 
@@ -542,11 +548,12 @@ const Admin = () => {
           image: finalImage,
           type: editCategory,
           live: editLive,
+          pendingId: editPendingId,
           givebutter_url: editGivebutterUrl.trim() || undefined,
         });
         setCases(cases.map((c) =>
           c.id === editModal.item.id
-            ? { ...c, name: editTitle.trim(), date: editDate.trim(), description: editDescription, image: finalImage, type: editCategory, live: editLive, givebutter_url: editGivebutterUrl.trim() }
+            ? { ...c, name: editTitle.trim(), date: editDate.trim(), description: editDescription, image: finalImage, type: editCategory, live: editLive, pendingId: editPendingId, givebutter_url: editGivebutterUrl.trim() }
             : c
         ));
       } else {
@@ -947,6 +954,18 @@ const Admin = () => {
             </div>
           </div>
           <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+            <label className="admin-checkbox-label" style={{ whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "10px", fontSize: "17.5px", marginLeft: "12px" }}>
+              <span style={{ color: "rgba(0,0,0,0.7)", fontSize: "17.5px" }}>Pending ID</span>
+              <input
+                className="admin-checkbox"
+                type="checkbox"
+                checked={casePendingId}
+                onChange={(e) => { setCasePendingId(e.target.checked); setAddDirty(true); }}
+              />
+              <span className="admin-checkbox-custom" style={{ width: "22px", height: "22px" }}></span>
+            </label>
+          </div>
+          <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
             <label className="admin-label">Service <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
             <select
               className="admin-select"
@@ -1103,16 +1122,28 @@ const Admin = () => {
                   style={{ flex: 1 }}
                 />
                 {editModal.type === "case" && (
-                  <label className="admin-checkbox-label" style={{ whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "10px", fontSize: "17.5px", marginLeft: "12px" }}>
-                    <span style={{ color: "rgba(0,0,0,0.7)", fontSize: "17.5px" }}>Live</span>
-                    <input
-                      className="admin-checkbox"
-                      type="checkbox"
-                      checked={editLive}
-                      onChange={(e) => { setEditLive(e.target.checked); setEditDirty(true); }}
-                    />
-                    <span className="admin-checkbox-custom" style={{ width: "22px", height: "22px" }}></span>
-                  </label>
+                  <>
+                    <label className="admin-checkbox-label" style={{ whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "10px", fontSize: "17.5px", marginLeft: "12px" }}>
+                      <span style={{ color: "rgba(0,0,0,0.7)", fontSize: "17.5px" }}>Live</span>
+                      <input
+                        className="admin-checkbox"
+                        type="checkbox"
+                        checked={editLive}
+                        onChange={(e) => { setEditLive(e.target.checked); setEditDirty(true); }}
+                      />
+                      <span className="admin-checkbox-custom" style={{ width: "22px", height: "22px" }}></span>
+                    </label>
+                    <label className="admin-checkbox-label" style={{ whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "10px", fontSize: "17.5px", marginLeft: "12px" }}>
+                      <span style={{ color: "rgba(0,0,0,0.7)", fontSize: "17.5px" }}>Pending ID</span>
+                      <input
+                        className="admin-checkbox"
+                        type="checkbox"
+                        checked={editPendingId}
+                        onChange={(e) => { setEditPendingId(e.target.checked); setEditDirty(true); }}
+                      />
+                      <span className="admin-checkbox-custom" style={{ width: "22px", height: "22px" }}></span>
+                    </label>
+                  </>
                 )}
               </div>
             </div>

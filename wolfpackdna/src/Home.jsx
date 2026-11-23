@@ -195,6 +195,7 @@ const Home = () => {
                 subtitle={c.date}
                 onClick={() => setActiveCase(c)}
                 live={c.live}
+                pendingId={c.pendingId}
                 donate={!!c.givebutter_url}
                 fit
               />
@@ -229,6 +230,7 @@ const Home = () => {
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "8px", position: "relative" }}>
             <p style={{ fontWeight: "bold", fontSize: "17.5px", margin: 0 }}>{activeCase.title || activeCase.name}</p>
             {activeCase.live && <span style={{ position: "absolute", left: "0", background: "#d32f2f", color: "#fff", fontSize: "12px", fontWeight: "bold", padding: "0px 8px" }}>LIVE</span>}
+            {activeCase.pendingId && <span style={{ position: "absolute", left: "0", background: "#6eaa58", color: "#fff", fontSize: "12px", fontWeight: "bold", padding: "0px 8px" }}>PENDING ID</span>}
           </div>
         )
       }>
