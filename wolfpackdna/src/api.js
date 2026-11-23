@@ -133,6 +133,36 @@ export async function deleteCase(id) {
 }
 
 // ---------------------------------------------------------------------------
+// Jobs API
+// ---------------------------------------------------------------------------
+
+export async function fetchJobs() {
+  const res = await request('/jobs');
+  return res.data;
+}
+
+export async function createJob(data) {
+  const res = await request('/jobs', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  return res.data;
+}
+
+export async function updateJob(id, data) {
+  const res = await request(`/jobs/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+  return res;
+}
+
+export async function deleteJob(id) {
+  const res = await request(`/jobs/${id}`, { method: 'DELETE' });
+  return res;
+}
+
+// ---------------------------------------------------------------------------
 // Image Upload API
 // ---------------------------------------------------------------------------
 

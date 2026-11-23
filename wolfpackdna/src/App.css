@@ -320,7 +320,7 @@ p {
 .banner-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   z-index: 0;
 }
@@ -441,13 +441,14 @@ p {
   color: rgb(0,0,0,0.7);
   font-size: 17.5px;
   background-color: rgba(255, 255, 255);
+  min-height: 375px;
 }
 
 .recent-cases-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .recent-cases-title {

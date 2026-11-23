@@ -11,6 +11,7 @@ const firestoreDb = require('./services/firestoreDbService');
 const cloudStorage = require('./services/cloudStorageService');
 const caseRoutes = require('./routes/caseRoutes');
 const teamRoutes = require('./routes/teamRoutes');
+const jobRoutes = require('./routes/jobRoutes');
 const inquiryRoutes = require('./routes/inquiryRoutes');
 const imageRoutes = require('./routes/imageRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -104,13 +105,14 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/', (req, res) => {
   res.json({
     message: 'Wolfpack DNA API',
-    endpoints: ['/api/health', '/api/cases', '/api/team', '/api/inquiries', '/api/images'],
+    endpoints: ['/api/health', '/api/cases', '/api/team', '/api/jobs', '/api/inquiries', '/api/images'],
   });
 });
 
 // Routes
 app.use('/api/cases', caseRoutes);
 app.use('/api/team', teamRoutes);
+app.use('/api/jobs', jobRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/images', imageRoutes);
 app.use('/api/auth', authRoutes);
@@ -142,6 +144,9 @@ app.listen(PORT, () => {
         }),
         firestoreDb.findAllOrdered('team').then(() => {
           console.log('[KeepAlive] Team collection queried successfully');
+        }),
+        firestoreDb.findAll('job_postings').then(() => {
+          console.log('[KeepAlive] Jobs collection queried successfully');
         }),
       ]);
       console.log(`[KeepAlive] All collections warmed at ${new Date().toISOString()}`);

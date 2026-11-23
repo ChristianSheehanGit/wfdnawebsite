@@ -16,6 +16,10 @@ import {
   createCase,
   updateCase,
   deleteCase,
+  fetchJobs,
+  createJob,
+  updateJob,
+  deleteJob,
   uploadImage,
   deleteImage as deleteImageApi,
 } from "./api.js";
@@ -115,6 +119,11 @@ const Admin = () => {
 
   // Cases state
   const [cases, setCases] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [jobName, setJobName] = useState("");
+  const [jobDatePosted, setJobDatePosted] = useState("");
+  const [jobDescription, setJobDescription] = useState("");
+  const [jobQuestions, setJobQuestions] = useState(["", "", "", ""]);
   const [caseTitle, setCaseTitle] = useState("");
   const [caseDate, setCaseDate] = useState("");
   const [caseDescription, setCaseDescription] = useState("");
@@ -156,12 +165,14 @@ const Admin = () => {
   async function loadData() {
     setLoading(true);
     try {
-      const [fetchedCases, fetchedTeam] = await Promise.all([
+      const [fetchedCases, fetchedTeam, fetchedJobs] = await Promise.all([
         fetchCases(),
         fetchTeamMembers(),
+        fetchJobs(),
       ]);
       setCases(fetchedCases);
       setTeam(fetchedTeam);
+      setJobs(fetchedJobs);
     } catch (err) {
       console.error("Failed to load data:", err);
     } finally {
@@ -671,6 +682,7 @@ const Admin = () => {
   const tabs = [
     { key: "cases", label: "Cases" },
     { key: "team", label: "Team" },
+    { key: "jobs", label: "Jobs" },
     { key: "images", label: "Images" },
   ];
 

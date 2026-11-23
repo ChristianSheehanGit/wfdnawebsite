@@ -25,7 +25,9 @@ export const ImageProvider = ({ children }) => {
   // Slots whose image failed to load (the bucket object doesn't exist or
   // errored). Components use `failed` to decide between the image and the
   // placeholder. Resetting a slot (e.g. after a (re)upload) clears the flag.
-  const [failed, setFailed] = useState({});
+  // Banner starts as "failed" so the gradient placeholder shows by default
+  // until an admin uploads a banner image (updateImage clears the flag).
+  const [failed, setFailed] = useState({ banner: true });
 
   // Local override used by the admin for instant feedback right after an
   // upload in the same session. It does not affect other clients.

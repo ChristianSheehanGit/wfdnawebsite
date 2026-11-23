@@ -8,6 +8,7 @@ import Team from "./Team.jsx";
 import Cases from "./Cases.jsx";
 import Inquiry from "./Inquiry.jsx";
 import Admin from "./Admin.jsx";
+import Openings from "./Openings.jsx";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -27,6 +28,7 @@ function PageTitle() {
       "/services": "Our Services",
       "/cases": "Cases",
       "/admin": "Admin Panel",
+      "/openings": "Open Positions",
     };
     const defaultTitle = "Wolf Pack DNA";
     if (pathname.startsWith("/inquiry/")) {
@@ -61,6 +63,7 @@ function App() {
         <Route path="/cases" element={<Cases/>} />
         <Route path="/inquiry/:type" element={<Inquiry/>} />
         <Route path="/admin" element={<Admin/>} />
+        <Route path="/openings" element={<Openings/>} />
       </Routes>
       </Router>
     </div>

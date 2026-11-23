@@ -17,6 +17,7 @@ const Home = () => {
   const [showSiteDonate, setShowSiteDonate] = useState(false);
   const [viewerImage, setViewerImage] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const [recentCases, setRecentCases] = useState([]);
   const [loadingCases, setLoadingCases] = useState(true);
   const location = useLocation();
@@ -27,6 +28,23 @@ const Home = () => {
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // How many case cards fit in one row: card width 220px + 24px gap,
+  // minus 40px padding on each side of the section (80px total).
+  const casesToShow = useMemo(() => {
+    if (isMobile) return 3;
+    const cardWidth = 220;
+    const gap = 24;
+    const horizontalPadding = 80;
+    const available = windowWidth - horizontalPadding;
+    return Math.max(1, Math.floor((available + gap) / (cardWidth + gap)));
+  }, [windowWidth, isMobile]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -66,7 +84,7 @@ const Home = () => {
     try {
       const fetchedCases = await fetchCases();
       const sorted = [...fetchedCases].sort((a, b) => new Date(b.date) - new Date(a.date));
-      setRecentCases(sorted.slice(0, 4));
+      setRecentCases(sorted);
     } catch (err) {
       console.error("Failed to load recent cases:", err);
     } finally {
@@ -101,7 +119,7 @@ const Home = () => {
 
             <div className="cta-wrapper" ref={dropdownRef}>
               <button className="cta-btn" onClick={() => setOpen((prev) => !prev)}>
-                Make an Inquiry
+                <i className="fa-solid fa-clipboard-question" style={{ marginRight: "5px" }}></i>Make an Inquiry
                 <span className="chevron" style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}>
                   ▾
                 </span>
@@ -148,7 +166,7 @@ const Home = () => {
 
             <div className="cta-wrapper" ref={dropdownRef}>
               <button className="cta-btn" onClick={() => setOpen((prev) => !prev)}>
-                Make an Inquiry
+                <i className="fa-solid fa-clipboard-question" style={{ marginRight: "5px" }}></i>Make an Inquiry
                 <span className="chevron" style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}>
                   ▾
                 </span>
@@ -187,7 +205,7 @@ const Home = () => {
           </p>
         ) : (
           <div className="recent-cases-grid">
-            {recentCases.slice(0, isMobile ? 3 : 4).map((c) => (
+            {recentCases.slice(0, casesToShow).map((c) => (
               <Card
                 key={c.id}
                 image={c.image || `https://placehold.co/300x300/eee/999?text=Case+${c.id}`}
@@ -210,9 +228,14 @@ const Home = () => {
         <div className="left">
           <p style={{width:"80%", textAlign: "center", fontWeight: "bold"}}>About Us</p>
           <p style={{width:"80%", marginBottom: "10px"}}>WOLF PACK DNA's mission is to harness the power of genetic genealogy to provide answers to those seeking their biological origins, deliver leads to law enforcement in cases of unidentified human remains and unknown offenders of violent crimes, and assist in exonerating the wrongly convicted. We endeavor to make a profound impact on the lives of those we serve, promoting justice, dignity, healing, and understanding in every case.</p>
-          <button onClick={() => window.location.href = "/team"} className="btn btn-blue">
-            <i className="fa-solid fa-users" style={{marginRight: "5px"}}></i>Meet the Team
-          </button>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
+            <button onClick={() => window.location.href = "/team"} className="btn btn-blue">
+              <i className="fa-solid fa-users" style={{marginRight: "5px"}}></i>Meet the Team
+            </button>
+            <a href="/openings" className="btn btn-blue" style={{ textDecoration: "none" }}>
+              <i className="fa-solid fa-briefcase" style={{marginRight: "5px"}}></i>Open Positions
+            </a>
+          </div>
         </div>
 
           {/* RIGHT — about image */}
