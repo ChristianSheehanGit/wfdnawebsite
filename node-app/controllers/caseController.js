@@ -15,7 +15,11 @@ const TABLE = 'cases';
 async function listCases(req, res) {
   try {
     const cases = await db.findAll(TABLE);
-    res.json({ success: true, data: cases });
+    const normalized = cases.map((c) => ({
+      ...c,
+      pendingId: c.pendingId !== undefined ? c.pendingId : c.pending_id,
+    }));
+    res.json({ success: true, data: normalized });
   } catch (err) {
     console.error('[caseController] listCases error:', err.message);
     res.status(500).json({ success: false, error: 'Failed to list cases' });
@@ -32,7 +36,11 @@ async function getCase(req, res) {
     if (!caseItem) {
       return res.status(404).json({ success: false, error: 'Case not found' });
     }
-    res.json({ success: true, data: caseItem });
+    const normalized = {
+      ...caseItem,
+      pendingId: caseItem.pendingId !== undefined ? caseItem.pendingId : caseItem.pending_id,
+    };
+    res.json({ success: true, data: normalized });
   } catch (err) {
     console.error('[caseController] getCase error:', err.message);
     res.status(500).json({ success: false, error: 'Failed to get case' });
