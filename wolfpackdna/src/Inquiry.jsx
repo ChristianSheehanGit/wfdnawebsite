@@ -89,6 +89,7 @@ const Inquiry = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [otherText, setOtherText] = useState("");
 
   const handleChange = (name, value) => {
@@ -109,6 +110,7 @@ const Inquiry = () => {
       // which sends a confirmation email to the address in the form.
       setSubmitting(true);
       setSubmitError("");
+      setEmailError("");
       try {
         const payload = {
           ...formData,
@@ -116,7 +118,17 @@ const Inquiry = () => {
           email: formData.emailAddress || "",
           inquiryType: isLawEnforcement ? "Law Enforcement" : "Genetic Genealogy",
         };
-        await submitInquiry(payload);
+        const res = await submitInquiry(payload);
+        // Check email send results from the backend
+        const emails = res?.data?.emails || {};
+        const confirmationErr = emails.confirmation?.error || emails.confirmation?.reason;
+        const forwardErr = emails.forward?.error || emails.forward?.reason;
+        if (confirmationErr || forwardErr) {
+          const msgParts = [];
+          if (confirmationErr) msgParts.push(`Confirmation email: ${confirmationErr}`);
+          if (forwardErr) msgParts.push(`Internal forward: ${forwardErr}`);
+          setEmailError(msgParts.join(" | "));
+        }
         setSubmitted(true);
       } catch (err) {
         console.error("[Inquiry] Submit failed:", err);
@@ -142,7 +154,12 @@ const Inquiry = () => {
           <div className="inquiry-submitted">
             <p style={{ fontWeight: "bold" }}>Inquiry Submitted</p>
             <p>Thank you for your submission. A confirmation email has been sent to {formData.emailAddress}. Someone from our team will be in contact with you shortly.</p>
-            <button className="btn btn-blue" onClick={() => { setCurrentStep(0); setFormData({}); setSubmitted(false); setOtherText(""); }}>
+            {emailError && (
+              <p style={{ color: "red", fontWeight: "bold", marginTop: "12px" }}>
+                Email notification issue: {emailError}
+              </p>
+            )}
+            <button className="btn btn-blue" onClick={() => { setCurrentStep(0); setFormData({}); setSubmitted(false); setOtherText(""); setEmailError(""); }}>
               Submit Another Inquiry
             </button>
           </div>

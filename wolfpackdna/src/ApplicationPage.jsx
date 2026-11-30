@@ -49,6 +49,7 @@ const ApplicationPage = () => {
   const [resumeFile, setResumeFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -103,6 +104,7 @@ const ApplicationPage = () => {
     } else {
       setSubmitting(true);
       setSubmitError("");
+      setEmailError("");
       try {
         const applicationData = {
           name: `${formData.firstName || ""} ${formData.lastName || ""}`.trim(),
@@ -116,7 +118,17 @@ const ApplicationPage = () => {
           veteran: formData.veteran || "",
           questions: formData,
         };
-        await submitJobApplication(applicationData, resumeFile);
+        const res = await submitJobApplication(applicationData, resumeFile);
+        // Check email send results from the backend
+        const emails = res?.data?.emails || {};
+        const confirmationErr = emails.confirmation?.error || emails.confirmation?.reason;
+        const forwardErr = emails.forward?.error || emails.forward?.reason;
+        if (confirmationErr || forwardErr) {
+          const msgParts = [];
+          if (confirmationErr) msgParts.push(`Confirmation email: ${confirmationErr}`);
+          if (forwardErr) msgParts.push(`Internal forward: ${forwardErr}`);
+          setEmailError(msgParts.join(" | "));
+        }
         setSubmitted(true);
       } catch (err) {
         console.error("[ApplicationPage] Submit failed:", err);
@@ -156,6 +168,11 @@ const ApplicationPage = () => {
               Thank you for applying to {position.name}. We will review your
               application and be in touch.
             </p>
+            {emailError && (
+              <p style={{ color: "red", fontWeight: "bold", marginTop: "12px" }}>
+                Email notification issue: {emailError}
+              </p>
+            )}
             <button className="btn btn-blue" onClick={() => window.history.back()}>
               Close
             </button>

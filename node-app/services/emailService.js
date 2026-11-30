@@ -59,6 +59,20 @@ function emailServiceEnabled() {
 }
 
 /**
+ * Escape a value for safe inclusion in HTML email body.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&#38;')
+    .replace(/</g, '&#60;')
+    .replace(/>/g, '&#62;')
+    .replace(/"/g, '&#34;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Convert an HTML message (from the inquiry summary) into a plain-text
  * fallback for email clients that do not render HTML.
  * @param {string} html
