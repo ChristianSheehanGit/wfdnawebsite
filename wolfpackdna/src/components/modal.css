@@ -89,7 +89,7 @@
 }
 
 .modal-body {
-  padding: 16px 24px 16px 24px;
+  padding: 16px 24px 24px 24px;
   overflow-y: auto;
   /* Fill the remaining height of the modal so children (e.g. the givebutter
      full-screen view) can size themselves against a definite height. */

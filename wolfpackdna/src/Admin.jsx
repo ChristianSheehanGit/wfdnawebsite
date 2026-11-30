@@ -38,30 +38,29 @@ function getTextContent(html) {
 // Handles: "2022" (Jan 1, 2022), "March 2022" (Mar 1, 2022), "March 22, 2022" (Mar 22, 2022)
 function parseDate(dateStr) {
   if (!dateStr) return new Date(0);
-  
+
   const monthNames = {
     jan: 0, january: 0,
     feb: 1, february: 1,
     mar: 2, march: 2,
     apr: 3, april: 3,
-    may: 4, may: 4,
+    may: 4,
     jun: 5, june: 5,
     jul: 6, july: 6,
     aug: 7, august: 7,
-    sep: 8, september: 8,
-    sept: 8,
+    sep: 8, sept: 8, september: 8,
     oct: 9, october: 9,
     nov: 10, november: 10,
-    dec: 11, december: 11
+    dec: 11, december: 11,
   };
-  
+
   const str = dateStr.trim().toLowerCase();
-  
+
   // Year only: "2022" -> January 1, 2022
   if (/^\d{4}$/.test(str)) {
     return new Date(parseInt(str), 0, 1);
   }
-  
+
   // Month Year: "march 2022" -> March 1, 2022
   const monthYearMatch = str.match(/^(\w+)\s+(\d{4})$/);
   if (monthYearMatch) {
@@ -72,13 +71,13 @@ function parseDate(dateStr) {
       return new Date(year, month, 1);
     }
   }
-  
+
   // Full date: "March 22, 2022" or standard date formats
   const parsed = new Date(dateStr);
   if (!isNaN(parsed.getTime())) {
     return parsed;
   }
-  
+
   return new Date(0);
 }
 
@@ -117,22 +116,37 @@ const Admin = () => {
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("cases");
 
-  // Cases state
+  // Data state
   const [cases, setCases] = useState([]);
+  const [team, setTeam] = useState([]);
   const [jobs, setJobs] = useState([]);
+
+  // Add Position form state
   const [jobName, setJobName] = useState("");
   const [jobDatePosted, setJobDatePosted] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [jobQuestions, setJobQuestions] = useState(["", "", "", ""]);
+  const [jobFilter, setJobFilter] = useState("all");
+
+  // Add Case form state
   const [caseTitle, setCaseTitle] = useState("");
   const [caseDate, setCaseDate] = useState("");
   const [caseDescription, setCaseDescription] = useState("");
   const [caseImage, setCaseImage] = useState(null);
   const [caseImagePreview, setCaseImagePreview] = useState("");
+  const [caseImageName, setCaseImageName] = useState("");
   const [caseCategory, setCaseCategory] = useState("law-enforcement");
   const [caseLive, setCaseLive] = useState(false);
   const [casePendingId, setCasePendingId] = useState(false);
   const [caseGivebutterUrl, setCaseGivebutterUrl] = useState("");
+
+  // Add Team form state
+  const [teamName, setTeamName] = useState("");
+  const [teamRole, setTeamRole] = useState("");
+  const [teamDescription, setTeamDescription] = useState("");
+  const [teamImage, setTeamImage] = useState(null);
+  const [teamImagePreview, setTeamImagePreview] = useState("");
+  const [teamImageName, setTeamImageName] = useState("");
 
   // Cases search/filter/sort state
   const [caseFilter, setCaseFilter] = useState("all");
@@ -155,7 +169,7 @@ const Admin = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Load data from API on mount
+  // Load data from API once authenticated
   useEffect(() => {
     if (authenticated) {
       loadData();
@@ -214,36 +228,41 @@ const Admin = () => {
     return result;
   }, [cases, caseFilter, showActiveOnly, caseSortOrder, caseSearchQuery]);
 
-  // Team state
-  const [team, setTeam] = useState([]);
-  const [teamName, setTeamName] = useState("");
-  const [teamRole, setTeamRole] = useState("");
-  const [teamDescription, setTeamDescription] = useState("");
-  const [teamImage, setTeamImage] = useState(null);
-  const [teamImagePreview, setTeamImagePreview] = useState("");
-
   // Modal state
   const [showAddModal, setShowAddModal] = useState(null); // "case" | "team" | null
   const [editModal, setEditModal] = useState(null); // { type: "case" | "team", item: {...} }
-  const [deleteConfirm, setDeleteConfirm] = useState(null); // { type: "case" | "team", id, name }
+  const [deleteConfirm, setDeleteConfirm] = useState(null); // { type: "case" | "team" | "job", id, name }
   const [previewItem, setPreviewItem] = useState(null); // { type: "case" | "team", item: {...} }
   const [showGivebutter, setShowGivebutter] = useState(false);
   const [viewerImage, setViewerImage] = useState(null);
+  const [showAddJobModal, setShowAddJobModal] = useState(false);
+  const [showEditJobModal, setShowEditJobModal] = useState(false);
 
   // Reset the Givebutter full-screen view whenever the preview modal closes.
   useEffect(() => {
     if (!previewItem) setShowGivebutter(false);
   }, [previewItem]);
 
-  // Edit modal fields
+  // Edit modal fields (cases + team)
   const [editTitle, setEditTitle] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editImagePreview, setEditImagePreview] = useState("");
+  const [editImageName, setEditImageName] = useState("");
+  // The actual File object for a newly chosen image during an edit. This is what
+  // gets uploaded to GCS on save; the preview is only a transient blob: URL.
+  const [editImageFile, setEditImageFile] = useState(null);
   const [editCategory, setEditCategory] = useState("law-enforcement");
   const [editLive, setEditLive] = useState(false);
   const [editPendingId, setEditPendingId] = useState(false);
   const [editGivebutterUrl, setEditGivebutterUrl] = useState("");
+
+  // Edit Position fields
+  const [editJobId, setEditJobId] = useState(null);
+  const [editJobName, setEditJobName] = useState("");
+  const [editJobDatePosted, setEditJobDatePosted] = useState("");
+  const [editJobDescription, setEditJobDescription] = useState("");
+  const [editJobQuestions, setEditJobQuestions] = useState(["", "", "", ""]);
 
   // Dirty tracking for unsaved changes warning
   const [addDirty, setAddDirty] = useState(false);
@@ -327,16 +346,10 @@ const Admin = () => {
     setActiveTab("cases");
   };
 
-  // --- Add modal handlers ---
-  const [caseImageName, setCaseImageName] = useState("");
-  const [teamImageName, setTeamImageName] = useState("");
-  const [editImageName, setEditImageName] = useState("");
-  // The actual File object for a newly chosen image during an edit. This is what
-  // gets uploaded to GCS on save; the preview is only a transient blob: URL.
-  const [editImageFile, setEditImageFile] = useState(null);
-
+  // --- Add modal handlers (cases + team) ---
   const openAddModal = (type) => {
     setShowAddModal(type);
+    setAddDirty(false);
     if (type === "case") {
       setCaseTitle("");
       setCaseDate("");
@@ -369,6 +382,7 @@ const Admin = () => {
       setCaseImage(file);
       setCaseImagePreview(URL.createObjectURL(file));
       setCaseImageName(file.name);
+      setAddDirty(true);
     }
   };
 
@@ -402,7 +416,7 @@ const Admin = () => {
   };
 
   const handleAddCase = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     const descriptionText = getTextContent(caseDescription);
     if (!caseTitle.trim() || !caseDate.trim() || !descriptionText.trim()) return;
 
@@ -439,7 +453,7 @@ const Admin = () => {
   };
 
   const handleAddTeam = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     const descriptionText = getTextContent(teamDescription);
     if (!teamName.trim() || !teamRole.trim() || !descriptionText.trim()) return;
 
@@ -471,10 +485,89 @@ const Admin = () => {
     }
   };
 
-  // --- Edit modal handlers ---
+  // --- Position Add Modal Handlers ---
+  const openAddJobModal = () => {
+    setJobName("");
+    setJobDatePosted("");
+    setJobDescription("");
+    setJobQuestions(["", "", "", ""]);
+    setAddDirty(false);
+    setShowAddJobModal(true);
+  };
+
+  const closeAddJobModal = () => {
+    setShowAddJobModal(false);
+    setAddDirty(false);
+  };
+
+  const handleAddJob = async (e) => {
+    e?.preventDefault?.();
+    const descriptionText = getTextContent(jobDescription);
+    if (!jobName.trim() || !jobDatePosted.trim() || !descriptionText.trim()) return;
+
+    try {
+      const newJob = await createJob({
+        name: jobName.trim(),
+        datePosted: jobDatePosted.trim(),
+        description: jobDescription,
+        questions: jobQuestions,
+      });
+      setJobs([...jobs, newJob]);
+      closeAddJobModal();
+    } catch (err) {
+      console.error("Failed to create position:", err);
+    }
+  };
+
+  // --- Position Edit Modal Handlers ---
+  const openEditJobModal = (job) => {
+    setEditJobId(job.id);
+    setEditJobName(job.name || "");
+    setEditJobDatePosted(job.datePosted || "");
+    setEditJobDescription(job.description || "");
+    setEditJobQuestions(
+      Array.isArray(job.questions) && job.questions.length === 4
+        ? job.questions.map((q) => q || "")
+        : ["", "", "", ""]
+    );
+    setShowEditJobModal(true);
+  };
+
+  const closeEditJobModal = () => {
+    setShowEditJobModal(false);
+    setEditJobId(null);
+    setEditJobName("");
+    setEditJobDatePosted("");
+    setEditJobDescription("");
+    setEditJobQuestions(["", "", "", ""]);
+  };
+
+  const handleEditJob = async () => {
+    const descriptionText = getTextContent(editJobDescription);
+    if (!editJobName.trim() || !editJobDatePosted.trim() || !descriptionText.trim()) return;
+
+    const updates = {
+      name: editJobName.trim(),
+      datePosted: editJobDatePosted.trim(),
+      description: editJobDescription,
+      questions: editJobQuestions,
+    };
+
+    try {
+      await updateJob(editJobId, updates);
+      setJobs(jobs.map((j) => (j.id === editJobId ? { ...j, ...updates } : j)));
+      closeEditJobModal();
+    } catch (err) {
+      console.error("Failed to save position edit:", err);
+    }
+  };
+
+  // --- Edit modal handlers (cases + team) ---
   const openEditModal = (type, item) => {
     setEditModal({ type, item });
     setEditImageFile(null);
+    setEditImageName("");
+    setEditDirty(false);
     if (type === "case") {
       setEditTitle(item.title || item.name || "");
       setEditDate(item.date || "");
@@ -499,10 +592,12 @@ const Admin = () => {
     setEditDescription("");
     setEditImagePreview("");
     setEditImageFile(null);
+    setEditImageName("");
     setEditCategory("law-enforcement");
     setEditLive(false);
     setEditPendingId(false);
     setEditGivebutterUrl("");
+    setEditDirty(false);
   };
 
   const handleEditImageUpload = (e) => {
@@ -511,6 +606,7 @@ const Admin = () => {
       setEditImageFile(file);
       setEditImagePreview(URL.createObjectURL(file));
       setEditImageName(file.name);
+      setEditDirty(true);
     }
   };
 
@@ -522,6 +618,7 @@ const Admin = () => {
     setEditImagePreview("");
     setEditImageFile(null);
     setEditImageName("");
+    setEditDirty(true);
   };
 
   const handleSaveEdit = async () => {
@@ -586,7 +683,7 @@ const Admin = () => {
     }
   };
 
-  // --- Delete confirmation handlers ---
+  // --- Delete confirmation handlers (cases, team, jobs) ---
   const requestDelete = (type, id, name) => {
     setDeleteConfirm({ type, id, name });
   };
@@ -596,12 +693,17 @@ const Admin = () => {
       if (deleteConfirm.type === "case") {
         await deleteCase(deleteConfirm.id);
         setCases(cases.filter((c) => c.id !== deleteConfirm.id));
+        closeEditModal();
+      } else if (deleteConfirm.type === "job") {
+        await deleteJob(deleteConfirm.id);
+        setJobs(jobs.filter((j) => j.id !== deleteConfirm.id));
+        closeEditJobModal();
       } else {
         await deleteTeamMember(deleteConfirm.id);
         setTeam(team.filter((m) => m.id !== deleteConfirm.id));
+        closeEditModal();
       }
       setDeleteConfirm(null);
-      closeEditModal();
     } catch (err) {
       console.error("Failed to delete:", err);
     }
@@ -682,7 +784,7 @@ const Admin = () => {
   const tabs = [
     { key: "cases", label: "Cases" },
     { key: "team", label: "Team" },
-    { key: "jobs", label: "Jobs" },
+    { key: "jobs", label: "Positions" },
     { key: "images", label: "Images" },
   ];
 
@@ -757,13 +859,13 @@ const Admin = () => {
                       <div className="sort-dropdown">
                         <div
                           className="sort-dropdown-item"
-                          onClick={() => { setCaseSortOrder("newest"); setSortOpen(false); }}
+                          onClick={() => { setCaseSortOrder("newest"); setCaseSortOpen(false); }}
                         >
                           Newest
                         </div>
                         <div
                           className="sort-dropdown-item"
-                          onClick={() => { setCaseSortOrder("oldest"); setSortOpen(false); }}
+                          onClick={() => { setCaseSortOrder("oldest"); setCaseSortOpen(false); }}
                         >
                           Oldest
                         </div>
@@ -823,6 +925,7 @@ const Admin = () => {
               )}
             </div>
           )}
+
           {activeTab === "team" && (
             <div className="admin-tab-section">
               <div className="admin-section-header">
@@ -866,62 +969,105 @@ const Admin = () => {
               )}
             </div>
           )}
+
           {activeTab === "images" && (
             <div className="admin-tab-section">
-      <div className="admin-images-grid">
-        {imageSlots.map((slot) => {
-          const previewSrc = imagePreviews[slot.key];
-          // Show the filled (image) state when there's a local preview in
-          // progress, or when this slot's image has loaded successfully
-          // (i.e. it exists in the bucket and hasn't failed). Otherwise show
-          // the empty upload state.
-          const showFilled = !!previewSrc || (!failed[slot.key] && !previewSrc);
-          const displaySrc = previewSrc || getImage(slot.key);
-          return (
-            <div key={slot.key} className="admin-image-slot">
-              <div className="admin-image-slot-preview">
-                {showFilled ? (
-                  <>
-                    <img src={displaySrc} alt={slot.label} onError={() => markFailed(slot.key)} />
-                    <div className="admin-image-slot-overlay">
-                      <span className="admin-image-slot-overlay-label">{slot.label}</span>
-                      <div className="admin-image-slot-overlay-buttons">
-                        <label className="btn-icon btn-icon-blue" title="Replace image" style={{ cursor: "pointer" }}>
-                          <i className="fas fa-upload"></i>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleImageSlotUpload(slot.key, e)}
-                            hidden
-                          />
-                        </label>
-                        <button
-                          className="btn-icon btn-icon-danger"
-                          onClick={() => setImageSlotDelete(slot)}
-                          title="Delete image"
-                        >
-                          <i className="fas fa-trash"></i>
-                        </button>
+              <div className="admin-images-grid">
+                {imageSlots.map((slot) => {
+                  const previewSrc = imagePreviews[slot.key];
+                  // Show the filled (image) state when there's a local preview in
+                  // progress, or when this slot's image has loaded successfully
+                  // (i.e. it exists in the bucket and hasn't failed). Otherwise show
+                  // the empty upload state.
+                  const showFilled = !!previewSrc || (!failed[slot.key] && !previewSrc);
+                  const displaySrc = previewSrc || getImage(slot.key);
+                  return (
+                    <div key={slot.key} className="admin-image-slot">
+                      <div className="admin-image-slot-preview">
+                        {showFilled ? (
+                          <>
+                            <img src={displaySrc} alt={slot.label} onError={() => markFailed(slot.key)} />
+                            <div className="admin-image-slot-overlay">
+                              <span className="admin-image-slot-overlay-label">{slot.label}</span>
+                              <div className="admin-image-slot-overlay-buttons">
+                                <label className="btn-icon btn-icon-blue" title="Replace image" style={{ cursor: "pointer" }}>
+                                  <i className="fas fa-upload"></i>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => handleImageSlotUpload(slot.key, e)}
+                                    hidden
+                                  />
+                                </label>
+                                <button
+                                  className="btn-icon btn-icon-danger"
+                                  onClick={() => setImageSlotDelete(slot)}
+                                  title="Delete image"
+                                >
+                                  <i className="fas fa-trash"></i>
+                                </button>
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <label className="admin-image-slot-empty">
+                            <i className="fas fa-cloud-upload-alt admin-image-slot-empty-icon" style={{ marginRight: "5px" }}></i>
+                            <span className="admin-image-slot-empty-text">Click to upload {slot.label.toLowerCase()}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleImageSlotUpload(slot.key, e)}
+                              hidden
+                            />
+                          </label>
+                        )}
                       </div>
                     </div>
-                  </>
-                ) : (
-                  <label className="admin-image-slot-empty">
-                <i className="fas fa-cloud-upload-alt admin-image-slot-empty-icon" style={{marginRight: "5px"}}></i>
-                <span className="admin-image-slot-empty-text">Click to upload {slot.label.toLowerCase()}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleImageSlotUpload(slot.key, e)}
-                      hidden
-                    />
-                  </label>
-                )}
+                  );
+                })}
               </div>
             </div>
-          );
-        })}
-      </div>
+          )}
+
+          {activeTab === "jobs" && (
+            <div className="admin-tab-section">
+              <div className="admin-section-header">
+                <p className="admin-tab-placeholder" style={{ margin: 0 }}>
+                  {jobs.length} position{jobs.length !== 1 ? "s" : ""}
+                </p>
+                <button className="btn btn-blue" onClick={openAddJobModal}>
+                  + Add Position
+                </button>
+              </div>
+
+              {loading ? (
+                <p style={{ textAlign: "center", padding: "40px", color: "rgba(0,0,0,0.5)" }}>
+                  Loading positions...
+                </p>
+              ) : jobs.length > 0 ? (
+                <div className="admin-jobs-list">
+                  {jobs.map((job) => (
+                    <div key={job.id} className="admin-job-item">
+                      <div className="admin-job-item-info">
+                        <div className="admin-job-item-title">{job.name}</div>
+                        <div className="admin-job-item-date">Posted: {job.datePosted}</div>
+                        <div className="admin-job-item-description">
+                          {getTextContent(job.description)}
+                        </div>
+                      </div>
+                      <button
+                        className="admin-card-edit"
+                        onClick={() => openEditJobModal(job)}
+                        title="Edit position"
+                      >
+                        <i className="fas fa-pen"></i>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="admin-tab-placeholder">No positions found</p>
+              )}
             </div>
           )}
         </div>
@@ -952,7 +1098,7 @@ const Admin = () => {
                 onChange={(e) => { setCaseDate(e.target.value); setAddDirty(true); }}
                 style={{ flex: 1 }}
               />
-            
+
               <label className="admin-checkbox-label" style={{ whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "10px", fontSize: "17.5px", marginLeft: "12px" }}>
                 <span style={{ color: "rgba(0,0,0,0.7)", fontSize: "17.5px" }}>Live</span>
                 <input
@@ -1009,8 +1155,8 @@ const Admin = () => {
             />
             {!caseImagePreview ? (
               <div className="admin-image-upload-area" onClick={handleCaseImageReplace}>
-              <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{marginRight: "5px"}}></i>
-              <span className="admin-image-upload-text">Click to upload image</span>
+                <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{ marginRight: "5px" }}></i>
+                <span className="admin-image-upload-text">Click to upload image</span>
               </div>
             ) : (
               <div className="admin-image-preview-wrapper">
@@ -1030,7 +1176,7 @@ const Admin = () => {
               placeholder="Enter description..."
             />
           </div>
-          
+
           <div className="admin-edit-modal-buttons">
             <button className="btn btn-blue" onClick={handleAddCase}>
               Add Case
@@ -1082,7 +1228,7 @@ const Admin = () => {
             />
             {!teamImagePreview ? (
               <div className="admin-image-upload-area" onClick={handleTeamImageReplace}>
-                <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{marginRight: "5px"}}></i>
+                <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{ marginRight: "5px" }}></i>
                 <span className="admin-image-upload-text">Click to upload photo</span>
               </div>
             ) : (
@@ -1103,7 +1249,156 @@ const Admin = () => {
         </div>
       </Modal>
 
-      {/* Edit Modal */}
+      {/* Add Position Modal */}
+      <Modal isOpen={showAddJobModal} onClose={closeAddJobModal} wide centeredHeader={true} stickyHeader={
+        <p style={{ fontWeight: "bold", fontSize: "17.5px", margin: "0 0 12px 0" }}>Add New Position</p>
+      } dirty={addDirty} onDiscard={() => setAddDirty(false)} onSaveAndClose={addDirty ? handleAddJob : undefined}>
+        <div className="admin-edit-modal">
+          <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Position Title <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <input
+              className="admin-input"
+              type="text"
+              value={jobName}
+              onChange={(e) => { setJobName(e.target.value); setAddDirty(true); }}
+            />
+          </div>
+          <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Date Posted <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1 }}>
+              <input
+                className="admin-input"
+                type="text"
+                placeholder="e.g. March 2025"
+                value={jobDatePosted}
+                onChange={(e) => { setJobDatePosted(e.target.value); setAddDirty(true); }}
+                style={{ flex: 1 }}
+              />
+            </div>
+          </div>
+          <div className="admin-field" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Description <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <RichTextEditor
+              value={jobDescription}
+              onChange={(v) => { setJobDescription(v); setAddDirty(true); }}
+              placeholder="Enter description..."
+            />
+          </div>
+          <div className="admin-field" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Questions</label>
+            <input
+              className="admin-input"
+              type="text"
+              value={jobQuestions[0]}
+              onChange={(e) => { setJobQuestions([e.target.value, jobQuestions[1], jobQuestions[2], jobQuestions[3]]); setAddDirty(true); }}
+              placeholder="Enter question 1..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={jobQuestions[1]}
+              onChange={(e) => { setJobQuestions([jobQuestions[0], e.target.value, jobQuestions[2], jobQuestions[3]]); setAddDirty(true); }}
+              placeholder="Enter question 2..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={jobQuestions[2]}
+              onChange={(e) => { setJobQuestions([jobQuestions[0], jobQuestions[1], e.target.value, jobQuestions[3]]); setAddDirty(true); }}
+              placeholder="Enter question 3..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={jobQuestions[3]}
+              onChange={(e) => { setJobQuestions([jobQuestions[0], jobQuestions[1], jobQuestions[2], e.target.value]); setAddDirty(true); }}
+              placeholder="Enter question 4..."
+            />
+          </div>
+          <div className="admin-edit-modal-buttons">
+            <button className="btn btn-blue" onClick={handleAddJob}>Add Position</button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Position Modal */}
+      <Modal isOpen={showEditJobModal} onClose={closeEditJobModal} wide centeredHeader={true} stickyHeader={
+        <p style={{ fontWeight: "bold", fontSize: "17.5px", margin: "0 0 12px 0" }}>Edit Position</p>
+      }>
+        <div className="admin-edit-modal">
+          <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Position Title <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <input
+              className="admin-input"
+              type="text"
+              value={editJobName}
+              onChange={(e) => setEditJobName(e.target.value)}
+            />
+          </div>
+          <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Date Posted <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: 1 }}>
+              <input
+                className="admin-input"
+                type="text"
+                placeholder="e.g. March 2025"
+                value={editJobDatePosted}
+                onChange={(e) => setEditJobDatePosted(e.target.value)}
+                style={{ flex: 1 }}
+              />
+            </div>
+          </div>
+          <div className="admin-field" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Description <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+            <RichTextEditor
+              value={editJobDescription}
+              onChange={(v) => setEditJobDescription(v)}
+              placeholder="Enter description..."
+            />
+          </div>
+          <div className="admin-field" style={{ marginBottom: "12px" }}>
+            <label className="admin-label">Questions</label>
+            <input
+              className="admin-input"
+              type="text"
+              value={editJobQuestions[0]}
+              onChange={(e) => setEditJobQuestions([e.target.value, editJobQuestions[1], editJobQuestions[2], editJobQuestions[3]])}
+              placeholder="Enter question 1..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={editJobQuestions[1]}
+              onChange={(e) => setEditJobQuestions([editJobQuestions[0], e.target.value, editJobQuestions[2], editJobQuestions[3]])}
+              placeholder="Enter question 2..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={editJobQuestions[2]}
+              onChange={(e) => setEditJobQuestions([editJobQuestions[0], editJobQuestions[1], e.target.value, editJobQuestions[3]])}
+              placeholder="Enter question 3..."
+            />
+            <input
+              className="admin-input"
+              type="text"
+              value={editJobQuestions[3]}
+              onChange={(e) => setEditJobQuestions([editJobQuestions[0], editJobQuestions[1], editJobQuestions[2], e.target.value])}
+              placeholder="Enter question 4..."
+            />
+          </div>
+          <div className="admin-edit-modal-buttons">
+            <button className="btn btn-danger" onClick={() => requestDelete("job", editJobId, editJobName)}>
+              <i className="fas fa-trash" style={{ marginRight: "5px" }}></i>Delete
+            </button>
+            <button className="btn btn-blue" onClick={handleEditJob}>
+              <i className="fas fa-save" style={{ marginRight: "5px" }}></i>Save Changes
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Modal (cases + team) */}
       <Modal isOpen={!!editModal} onClose={closeEditModal} wide={editModal?.type === "case"} centeredHeader={true} stickyHeader={
         editModal && (
           <p style={{ fontWeight: "bold", fontSize: "17.5px", margin: "0 0 12px 0" }}>
@@ -1161,50 +1456,50 @@ const Admin = () => {
             </div>
             {editModal.type === "case" && (
               <>
-              <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
-                <label className="admin-label">Service <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
-                <select
-                  className="admin-select"
-                  value={editCategory}
-                  onChange={(e) => { setEditCategory(e.target.value); setEditDirty(true); }}
-                >
-                  <option value="law-enforcement">Law Enforcement</option>
-                  <option value="genetic-genealogy">Genetic Genealogy</option>
-                </select>
-              </div>
-              <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
-                <label className="admin-label">Donation Link</label>
-                <input
-                  className="admin-input"
-                  type="text"
-                  placeholder="e.g. https://givebutter.com/JohnDoe"
-                  value={editGivebutterUrl}
-                  onChange={(e) => { setEditGivebutterUrl(e.target.value); setEditDirty(true); }}
-                />
-              </div>
+                <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+                  <label className="admin-label">Service <span style={{ color: "rgba(0,0,0,0.7)" }}>*</span></label>
+                  <select
+                    className="admin-select"
+                    value={editCategory}
+                    onChange={(e) => { setEditCategory(e.target.value); setEditDirty(true); }}
+                  >
+                    <option value="law-enforcement">Law Enforcement</option>
+                    <option value="genetic-genealogy">Genetic Genealogy</option>
+                  </select>
+                </div>
+                <div className="admin-field admin-field-horizontal" style={{ marginBottom: "12px" }}>
+                  <label className="admin-label">Donation Link</label>
+                  <input
+                    className="admin-input"
+                    type="text"
+                    placeholder="e.g. https://givebutter.com/JohnDoe"
+                    value={editGivebutterUrl}
+                    onChange={(e) => { setEditGivebutterUrl(e.target.value); setEditDirty(true); }}
+                  />
+                </div>
               </>
             )}
             <div className="admin-field" style={{ marginBottom: "12px" }}>
-                <label className="admin-label">Image</label>
-                <input
-                  id="edit-image-input"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleEditImageUpload}
-                  style={{ display: "none" }}
-                />
+              <label className="admin-label">Image</label>
+              <input
+                id="edit-image-input"
+                type="file"
+                accept="image/*"
+                onChange={handleEditImageUpload}
+                style={{ display: "none" }}
+              />
               {!editImagePreview ? (
                 <div className="admin-image-upload-area" onClick={handleEditImageReplace}>
-                <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{marginRight: "5px"}}></i>
-                <span className="admin-image-upload-text">Click to upload image</span>
+                  <i className="fas fa-cloud-upload-alt admin-image-upload-icon" style={{ marginRight: "5px" }}></i>
+                  <span className="admin-image-upload-text">Click to upload image</span>
                 </div>
               ) : (
                 <div className="admin-image-preview-wrapper">
                   <img src={editImagePreview} alt="Preview" className="admin-image-preview" />
-                <div className="admin-image-overlay">
-                  <button className="btn-icon btn-icon-blue" onClick={handleEditImageReplace} title="Replace image"><i className="fas fa-upload"></i></button>
-                  <button className="btn-icon btn-icon-danger" onClick={handleEditImageDelete} title="Delete image"><i className="fas fa-trash"></i></button>
-                </div>
+                  <div className="admin-image-overlay">
+                    <button className="btn-icon btn-icon-blue" onClick={handleEditImageReplace} title="Replace image"><i className="fas fa-upload"></i></button>
+                    <button className="btn-icon btn-icon-danger" onClick={handleEditImageDelete} title="Delete image"><i className="fas fa-trash"></i></button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1218,7 +1513,7 @@ const Admin = () => {
             </div>
             <div className="admin-edit-modal-buttons">
               <button className="btn btn-danger" onClick={() => requestDelete(editModal.type, editModal.item.id, editModal.type === "case" ? editModal.item.title || editModal.item.name : editModal.item.name)}>
-                    <i className="fas fa-trash" style={{ marginRight: "5px" }}></i>Delete
+                <i className="fas fa-trash" style={{ marginRight: "5px" }}></i>Delete
               </button>
               <button className="btn btn-blue" onClick={handleSaveEdit}>
                 <i className="fas fa-save" style={{ marginRight: "5px" }}></i>Save Changes
@@ -1311,7 +1606,7 @@ const Admin = () => {
                       />
                       {previewItem.item.givebutter_url && (
                         <button className="btn btn-green" onClick={() => setShowGivebutter(true)} style={{ marginBottom: "12px" }}>
-                          <i className="fas fa-dollar-sign" style={{marginRight: "5px"}}></i>Donate to this case
+                          <i className="fas fa-dollar-sign" style={{ marginRight: "5px" }}></i>Donate to this case
                         </button>
                       )}
                       <div style={{ color: "rgba(0,0,0,0.7)", textAlign: "left", width: "100%", marginBottom: "12px" }}>

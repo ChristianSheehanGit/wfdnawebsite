@@ -12,6 +12,7 @@ const cloudStorage = require('./services/cloudStorageService');
 const caseRoutes = require('./routes/caseRoutes');
 const teamRoutes = require('./routes/teamRoutes');
 const jobRoutes = require('./routes/jobRoutes');
+const jobApplicationRoutes = require('./routes/jobApplicationRoutes');
 const inquiryRoutes = require('./routes/inquiryRoutes');
 const imageRoutes = require('./routes/imageRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -113,6 +114,7 @@ app.get('/', (req, res) => {
 app.use('/api/cases', caseRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/jobs', jobRoutes);
+app.use('/api/job-applications', jobApplicationRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/images', imageRoutes);
 app.use('/api/auth', authRoutes);

@@ -210,4 +210,147 @@ async function processInquiryEmails(inquiry) {
   return results;
 }
 
-module.exports = { sendConfirmationEmail, forwardInquiryToAdmin, processInquiryEmails };
+module.exports = { sendConfirmationEmail, forwardInquiryToAdmin, processInquiryEmails, sendJobApplicationConfirmation, forwardJobApplicationToAdmin, processJobApplicationEmails };
+
+/** ---------------------------------------------------------------------------
+ * Job Application Email Functions
+ * -------------------------------------------------------------------------- */
+
+/**
+ * Send a confirmation email to the job applicant.
+ * @param {Object} application - { name, email, phone, address, positionName, ... }
+ */
+async function sendJobApplicationConfirmation(application) {
+  if (!emailServiceEnabled()) {
+    console.warn(
+      '[Email] EMAIL_APP_PASSWORD not set. Skipping confirmation email to ' + application.email
+    );
+    return { success: false, skipped: true, reason: 'EMAIL_APP_PASSWORD not configured' };
+  }
+
+  const { fromEmail } = getConfig();
+
+  const subject = `We received your application: ${application.positionName}`;
+
+  const html = [
+    `<p>Hi ${escapeHtml(application.name || '')},</p>`,
+    `<p>Thank you for applying to <b>${escapeHtml(application.positionName || 'a position')}</b> at Wolfpack DNA. We have received your application and will review it carefully.</p>`,
+    '<p><u>--- Your application summary ---</u></p>',
+    `<p><u>Position:</u> ${escapeHtml(application.positionName || '')}</p>`,
+    `<p><u>Email:</u> ${escapeHtml(application.email || '')}</p>`,
+    `<p><u>Phone:</u> ${escapeHtml(application.phone || 'N/A')}</p>`,
+    `<p><u>Address:</u> ${escapeHtml(application.address || 'N/A')}</p>`,
+    `<p><u>Resume:</u> ${escapeHtml(application.resumeUrl || 'N/A')}</p>`,
+    '<p>We will be in touch if we would like to move forward with your application.</p>',
+    '<p>Best regards,<br>The Wolfpack DNA Team</p>',
+  ].join('\n');
+
+  const text = [
+    `Hi ${application.name || ''},`,
+    '',
+    `Thank you for applying to ${application.positionName || 'a position'} at Wolfpack DNA. We have received your application and will review it carefully.`,
+    '',
+    '--- Your application summary ---',
+    `Position: ${application.positionName || ''}`,
+    `Email: ${application.email || ''}`,
+    `Phone: ${application.phone || 'N/A'}`,
+    `Address: ${application.address || 'N/A'}`,
+    `Resume: ${application.resumeUrl || 'N/A'}`,
+    '',
+    'We will be in touch if we would like to move forward with your application.',
+    '',
+    'Best regards,',
+    'The Wolfpack DNA Team',
+  ].join('\n');
+
+  const info = await getTransporter().sendMail({
+    from: `"Wolfpack DNA" <${fromEmail}>`,
+    to: application.email,
+    subject,
+    text,
+    html,
+  });
+
+  console.log(`[Email] Job application confirmation sent to ${application.email}: ${info.messageId}`);
+  return { success: true, messageId: info.messageId };
+}
+
+/**
+ * Forward job application details to submissions@wolfpackdna.com.
+ * @param {Object} application
+ */
+async function forwardJobApplicationToAdmin(application) {
+  if (!emailServiceEnabled()) {
+    console.warn('[Email] EMAIL_APP_PASSWORD not set. Skipping internal forward.');
+    return { success: false, skipped: true, reason: 'EMAIL_APP_PASSWORD not configured' };
+  }
+
+  const { fromEmail, internalEmail } = getConfig();
+
+  const subject = `[New Job Application] ${application.positionName || 'No position'} from ${application.name || 'Unknown'}`;
+
+  const html = [
+    '<p>A new job application has been submitted on the Wolfpack DNA website:</p>',
+    `<p><u>Name:</u> ${escapeHtml(application.name || '')}</p>`,
+    `<p><u>Email:</u> ${escapeHtml(application.email || '')}</p>`,
+    `<p><u>Phone:</u> ${escapeHtml(application.phone || 'N/A')}</p>`,
+    `<p><u>Address:</u> ${escapeHtml(application.address || 'N/A')}</p>`,
+    `<p><u>Position:</u> ${escapeHtml(application.positionName || '')}</p>`,
+    `<p><u>Resume:</u> ${escapeHtml(application.resumeUrl || 'N/A')}</p>`,
+    `<p><u>Disability:</u> ${escapeHtml(application.disability || 'N/A')}</p>`,
+    `<p><u>Work Authorization:</u> ${escapeHtml(application.workAuthorization || 'N/A')}</p>`,
+    `<p><u>Veteran:</u> ${escapeHtml(application.veteran || 'N/A')}</p>`,
+    `<p><u>Submitted:</u> ${new Date().toISOString()}</p>`,
+  ].join('\n');
+
+  const text = [
+    'A new job application has been submitted on the Wolfpack DNA website:',
+    '',
+    `Name: ${application.name || ''}`,
+    `Email: ${application.email || ''}`,
+    `Phone: ${application.phone || 'N/A'}`,
+    `Address: ${application.address || 'N/A'}`,
+    `Position: ${application.positionName || ''}`,
+    `Resume: ${application.resumeUrl || 'N/A'}`,
+    `Disability: ${application.disability || 'N/A'}`,
+    `Work Authorization: ${application.workAuthorization || 'N/A'}`,
+    `Veteran: ${application.veteran || 'N/A'}`,
+    '',
+    `Submitted: ${new Date().toISOString()}`,
+  ].join('\n');
+
+  const info = await getTransporter().sendMail({
+    from: `"Wolfpack DNA Website" <${fromEmail}>`,
+    to: 'submissions@wolfpackdna.com',
+    replyTo: application.email,
+    subject,
+    text,
+    html,
+  });
+
+  console.log(`[Email] Job application forward sent to submissions@wolfpackdna.com: ${info.messageId}`);
+  return { success: true, messageId: info.messageId };
+}
+
+/**
+ * Send both the confirmation and the internal notification for a job application.
+ */
+async function processJobApplicationEmails(application) {
+  const results = {};
+
+  try {
+    results.confirmation = await sendJobApplicationConfirmation(application);
+  } catch (err) {
+    console.error('[Email] Job application confirmation failed:', err.message);
+    results.confirmation = { success: false, error: err.message };
+  }
+
+  try {
+    results.forward = await forwardJobApplicationToAdmin(application);
+  } catch (err) {
+    console.error('[Email] Job application forward failed:', err.message);
+    results.forward = { success: false, error: err.message };
+  }
+
+  return results;
+}

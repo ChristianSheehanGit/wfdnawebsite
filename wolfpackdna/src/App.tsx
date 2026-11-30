@@ -7,6 +7,7 @@ import Services from "./Services.jsx";
 import Team from "./Team.jsx";
 import Cases from "./Cases.jsx";
 import Inquiry from "./Inquiry.jsx";
+import ApplicationPage from "./ApplicationPage.jsx";
 import Admin from "./Admin.jsx";
 import Openings from "./Openings.jsx";
 
@@ -29,6 +30,7 @@ function PageTitle() {
       "/cases": "Cases",
       "/admin": "Admin Panel",
       "/openings": "Open Positions",
+      "/apply": "Position Application",
     };
     const defaultTitle = "Wolf Pack DNA";
     if (pathname.startsWith("/inquiry/")) {
@@ -62,6 +64,7 @@ function App() {
         <Route path="/services" element={<Services/>} />
         <Route path="/cases" element={<Cases/>} />
         <Route path="/inquiry/:type" element={<Inquiry/>} />
+        <Route path="/apply/:positionId" element={<ApplicationPage/>} />
         <Route path="/admin" element={<Admin/>} />
         <Route path="/openings" element={<Openings/>} />
       </Routes>

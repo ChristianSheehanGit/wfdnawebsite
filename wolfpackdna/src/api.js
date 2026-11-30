@@ -163,8 +163,35 @@ export async function deleteJob(id) {
 }
 
 // ---------------------------------------------------------------------------
-// Image Upload API
+// Job Applications API
 // ---------------------------------------------------------------------------
+
+/**
+ * Submit a job application. Uploads the resume file first, then sends
+ * the application data to the backend which sends confirmation and
+ * notification emails.
+ * @param {Object} data - All form fields
+ * @param {File|null} resumeFile - The resume file to upload
+ * @returns {Promise<Object>} The API response
+ */
+export async function submitJobApplication(data, resumeFile) {
+  let resumeUrl = '';
+
+  // Upload resume file first if provided
+  if (resumeFile) {
+    const filename = `resumes/${Date.now()}-${resumeFile.name}`;
+    resumeUrl = await uploadImage(resumeFile, filename);
+  }
+
+  const res = await request('/job-applications', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...data,
+      resumeUrl,
+    }),
+  });
+  return res;
+}
 
 /**
  * Safety guard: never allow a transient blob: preview URL to be persisted.
